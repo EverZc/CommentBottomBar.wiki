@@ -51,3 +51,51 @@ public interface OnReleaseImageListener {
     }
 ```
 
+### ZBottomDialog解释说明
+ZBottomDialog集成了BottomSheetDialog，重写了部分方法。重写方法有2个原因：
+1.由于初始化BottomSheetDialog后，在界面上只显示了评论文字，而评论下边的图片内容需要单独上拉才能出现。
+2.在下滑了评论以及评论图片后，控件的view隐藏了，但是软键盘没有隐藏，整个dialog没有关闭。
+```
+public class ZBottomDialog extends BottomSheetDialog {
+    private BottomSheetBehavior behavior;
+
+    public ZBottomDialog(@NonNull Context context) {
+        super(context, R.style.bottomSheetEdit);
+    }
+
+    @Override
+    public void setContentView(View view) {
+        super.setContentView(view);
+        initialize(view);
+    }
+    private void initialize(final View view) {
+        ViewGroup parent = (ViewGroup) view.getParent();
+        CoordinatorLayout.LayoutParams params = (CoordinatorLayout.LayoutParams) parent.getLayoutParams();
+        behavior = (BottomSheetBehavior) params.getBehavior();
+        behavior.setBottomSheetCallback(new BottomSheetBehavior.BottomSheetCallback() {
+            @Override
+            public void onStateChanged(@NonNull View bottomSheet, int newState) {
+                if (newState == BottomSheetBehavior.STATE_HIDDEN) {
+                    dismiss();
+                }
+            }
+
+            @Override
+            public void onSlide(@NonNull View bottomSheet, float slideOffset) {
+            }
+        });
+    }
+}
+```
+在构造函数中需要设置当前dialog的style
+```
+    <style name="bottomSheetEdit" parent="Theme.Design.Light.BottomSheetDialog">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+    </style>
+```
+解决第一个问题：
+android:windowIsFloating必须为false android:windowSoftInputMode为adjustResize否则会导致显示不全
+解决第二个问题：
+setBottomSheetCallback的回调中onStateChanged方法的newState状态为BottomSheetBehavior.STATE_HIDDEN时执行dismiss();
